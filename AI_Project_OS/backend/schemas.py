@@ -11,7 +11,7 @@ from typing import Optional
 from pydantic import BaseModel, EmailStr
 
 from typing import Literal
-
+from datetime import date
 
 
 # ---------- Auth ----------
@@ -51,6 +51,7 @@ class ClientCreate(BaseModel):
     contact_name: Optional[str] = None
     email: Optional[EmailStr] = None
     phone: Optional[str] = None
+    password: Optional[str] = None   # naya field — client login banane ke liye
 
 
 class ClientUpdate(BaseModel):
@@ -122,3 +123,56 @@ class TaskUpdate(BaseModel):
     description: Optional[str] = None
     status: Optional[Literal["todo", "in_progress", "testing", "done"]] = None
     assigned_to: Optional[uuid.UUID] = None
+    
+
+
+# ---------- Projects ----------
+class ProjectCreate(BaseModel):
+    client_id: uuid.UUID
+    name: str
+    description: Optional[str] = None
+    budget: Optional[float] = None
+    deadline: Optional[date] = None
+    status: Literal["planning", "active", "on_hold", "completed"] = "planning"
+
+
+class ProjectUpdate(BaseModel):
+    name: Optional[str] = None
+    description: Optional[str] = None
+    budget: Optional[float] = None
+    deadline: Optional[date] = None
+    status: Optional[Literal["planning", "active", "on_hold", "completed"]] = None
+
+
+class ProjectTeamUpdate(BaseModel):
+    user_ids: list[uuid.UUID]
+
+
+class ProjectOut(BaseModel):
+    id: uuid.UUID
+    organization_id: uuid.UUID
+    client_id: uuid.UUID
+    name: str
+    description: Optional[str] = None
+    budget: Optional[float] = None
+    deadline: Optional[date] = None
+    status: str
+    created_by: uuid.UUID
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+# ---------- Client Dashboard ----------
+class ClientDashboardOut(BaseModel):
+    project_id: uuid.UUID
+    project_name: str
+    status: str
+    deadline: Optional[date] = None
+    progress_percent: float
+    milestone_info: str
+    documents: list[DocumentOut]
+
+    class Config:
+        from_attributes = True

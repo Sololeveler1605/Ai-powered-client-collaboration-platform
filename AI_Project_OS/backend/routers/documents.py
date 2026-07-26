@@ -1,8 +1,9 @@
 from pathlib import Path
+from typing import Optional
 from uuid import UUID, uuid4
 import re
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
@@ -36,9 +37,23 @@ def serialize_document(document: models.Document) -> schemas.DocumentOut:
 @router.post("/upload", response_model=schemas.DocumentOut, status_code=status.HTTP_201_CREATED)
 def upload_document(
     file: UploadFile = File(...),
+    project_id: Optional[UUID] = Form(None),
     current_user=Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    # Agar project_id diya gaya hai, confirm karo wo project isi organization ka hai
+    if project_id is not None:
+        project = (
+            db.query(models.Project)
+            .filter(
+                models.Project.id == project_id,
+                models.Project.organization_id == current_user.organization_id,
+            )
+            .first()
+        )
+        if not project:
+            raise HTTPException(status_code=404, detail="Project not found")
+
     clean_name = safe_filename(file.filename)
     unique_name = f"{uuid4()}_{clean_name}"
     storage_path = UPLOAD_ROOT / unique_name
@@ -48,7 +63,7 @@ def upload_document(
 
     document = models.Document(
         organization_id=current_user.organization_id,
-        project_id=None,
+        project_id=project_id,
         filename=clean_name,
         storage_path=str(storage_path),
         uploaded_by=current_user.id,

@@ -17,6 +17,8 @@ from sqlalchemy.dialects.postgresql import UUID
 
 from sqlalchemy import Text
 
+from sqlalchemy import Column, String, Boolean, DateTime, ForeignKey, Numeric, Date
+
 class Organization(Base):
     __tablename__ = "organizations"
 
@@ -58,7 +60,28 @@ class Client(Base):
 
     organization = relationship("Organization", back_populates="clients")
 
+class Project(Base):
+    __tablename__ = "projects"
 
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    organization_id = Column(UUID(as_uuid=True), ForeignKey("organizations.id"), nullable=False)
+    client_id = Column(UUID(as_uuid=True), ForeignKey("clients.id"), nullable=False)
+    name = Column(String(255), nullable=False)
+    description = Column(Text, nullable=True)
+    budget = Column(Numeric(10, 2), nullable=True)
+    deadline = Column(Date, nullable=True)
+    status = Column(String(50), nullable=False, default="planning")
+    created_by = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    client = relationship("Client")
+
+
+class ProjectMember(Base):
+    __tablename__ = "project_team_members"
+
+    project_id = Column(UUID(as_uuid=True), ForeignKey("projects.id"), primary_key=True)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), primary_key=True)
 
 
 
@@ -67,7 +90,7 @@ class Task(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     organization_id = Column(UUID(as_uuid=True), ForeignKey("organizations.id"), nullable=False)
-    project_id = Column(UUID(as_uuid=True), nullable=True)
+    project_id = Column(UUID(as_uuid=True), ForeignKey("projects.id"), nullable=True)
     title = Column(String(255), nullable=False)
     description = Column(Text, nullable=True)
     status = Column(String(50), nullable=False, default="todo")
@@ -81,7 +104,7 @@ class Document(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     organization_id = Column(UUID(as_uuid=True), ForeignKey("organizations.id"), nullable=False)
-    project_id = Column(UUID(as_uuid=True), nullable=True)
+    project_id = Column(UUID(as_uuid=True), ForeignKey("projects.id"), nullable=True)
     filename = Column(String(255), nullable=False)
     storage_path = Column(String(500), nullable=False)
     uploaded_by = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)

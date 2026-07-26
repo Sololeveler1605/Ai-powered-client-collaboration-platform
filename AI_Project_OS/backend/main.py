@@ -9,6 +9,7 @@ from asyncio import tasks
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from streamlit import App
 
 from database import Base, engine
 from routers.auth import router as auth_router
@@ -16,12 +17,19 @@ from routers.clients import router as clients_router
 from routers.tasks import router as tasks_router
 from routers import auth, clients
 from routers.documents import router as documents_router
+from routers.users import router as users_router
 
+from routers.projects import router as projects_router
+from routers.client_dashboard import router as client_dashboard_router
 
 
 app = FastAPI(title="AI Project OS API", version="0.1.0")
 
+app.include_router(users_router)
 
+
+app.include_router(projects_router)
+app.include_router(client_dashboard_router)
 
 # Allows the Streamlit app (running on a different port) to call this API.
 app.add_middleware(

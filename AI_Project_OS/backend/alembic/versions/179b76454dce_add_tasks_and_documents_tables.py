@@ -10,8 +10,8 @@ import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import UUID
 
 
-revision = "7b6d8d4f9018"
-down_revision = "<current_head>"
+revision = "179b76454dce"
+down_revision = "1bc122c085f7"
 branch_labels = None
 depends_on = None
 

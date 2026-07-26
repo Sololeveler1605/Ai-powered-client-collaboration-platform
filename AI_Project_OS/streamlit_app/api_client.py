@@ -87,12 +87,20 @@ def list_documents(token: str):
     return api_request("GET", "/documents", token=token)
 
 
-def upload_document(token: str, file):
-    return api_request(
-        "POST", "/documents/upload", token=token,
+def upload_document(token: str, file, project_id: Optional[str] = None):
+    headers = {}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    data = {}
+    if project_id:
+        data["project_id"] = project_id
+    return requests.post(
+        f"{API_BASE_URL}/documents/upload",
+        headers=headers,
         files={"file": (file.name, file.getvalue(), file.type)},
+        data=data,
+        timeout=30,
     )
-
 
 def download_document(token: str, document_id: str):
     return api_request("GET", f"/documents/{document_id}/download", token=token)
@@ -100,3 +108,40 @@ def download_document(token: str, document_id: str):
 
 def delete_document(token: str, document_id: str):
     return api_request("DELETE", f"/documents/{document_id}", token=token)
+
+def get_users(token):
+    return api_request("GET", "/users", token=token)
+
+
+def create_project(token, payload):
+    return api_request("POST", "/projects", token=token, json_body=payload)
+
+
+def get_projects(token):
+    return api_request("GET", "/projects", token=token)
+
+
+def update_project(token, project_id, payload):
+    return api_request(
+        "PATCH",
+        f"/projects/{project_id}",
+        token=token,
+        json_body=payload,
+    )
+
+
+def assign_team(token, project_id, user_ids):
+    return api_request(
+        "PUT",
+        f"/projects/{project_id}/team",
+        token=token,
+        json_body={"user_ids": user_ids},
+    )
+
+
+def get_team(token, project_id):
+    return api_request("GET", f"/projects/{project_id}/team", token=token)
+
+
+def get_client_dashboard(token):
+    return api_request("GET", "/client-dashboard", token=token)

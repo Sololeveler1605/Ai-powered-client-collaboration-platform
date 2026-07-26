@@ -16,6 +16,9 @@ from dependencies import require_role, get_current_user
 import models
 import schemas
 
+from security import hash_password   # tumhare project mein jo bhi hashing function ka naam hai, wahi use karo
+
+
 router = APIRouter(prefix="/clients", tags=["clients"])
 
 
@@ -39,11 +42,30 @@ def create_client(
 ):
     client = models.Client(
         organization_id=current_user.organization_id,
-        **payload.model_dump(),
+        company_name=payload.company_name,
+        contact_name=payload.contact_name,
+        email=payload.email,
+        phone=payload.phone,
     )
     db.add(client)
     db.commit()
     db.refresh(client)
+
+    # Agar password diya gaya hai aur email bhi diya gaya hai, to client ke liye
+    # login User account bhi bana do (role="client")
+    if payload.password and payload.email:
+        existing_user = db.query(models.User).filter(models.User.email == payload.email).first()
+        if not existing_user:
+            client_user = models.User(
+                organization_id=current_user.organization_id,
+                name=payload.contact_name or payload.company_name,
+                email=payload.email,
+                password_hash=hash_password(payload.password),
+                role="client",
+            )
+            db.add(client_user)
+            db.commit()
+
     return client
 
 
